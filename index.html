@@ -278,7 +278,14 @@ var app = $('#app'), stage = $('#stage'), statusEl = $('#status'), settings = $(
 function rand(n){ return Math.floor(Math.random()*n); }
 function toBits(n){ var s = n.toString(2); while(s.length<8) s='0'+s; return s; }
 function bitsToNum(b){ var v=0; for(var i=0;i<8;i++){ if(b[i]) v+=PLACES[i]; } return v; }
-function calcStr(n){ var p=[]; for(var i=0;i<8;i++){ if(n & PLACES[i]) p.push(PLACES[i]); } return p.join(' + '); }
+function calcStr(n){ // ab der höchsten 1, Nullen stehen mit drin: 8 + 0 + 2 + 0
+  var p=[], started=false;
+  for(var i=0;i<8;i++){
+    if(n & PLACES[i]){ started=true; p.push(PLACES[i]); }
+    else if(started){ p.push(0); }
+  }
+  return p.join(' + ');
+}
 function sameTask(a,b){ return !!a && !!b && a.type===b.type && a.n===b.n; }
 function emptyBits(){ return [0,0,0,0,0,0,0,0]; }
 
