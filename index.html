@@ -146,7 +146,23 @@ fieldset:disabled .seg input{ cursor:default; }
   transition:background .12s, box-shadow .12s;
 }
 .lamp.on{ background:var(--on); border-color:var(--on-edge); color:var(--on-ink); box-shadow:0 0 0 5px var(--on-glow); }
-button.lamp:disabled{ cursor:default; }
+.lamp[data-i]{ cursor:pointer; }
+.sw{
+  position:relative; display:block; width:100%; max-width:50px; aspect-ratio:2/3; padding:0;
+  border-radius:12px; border:3px solid var(--off-edge); background:var(--off);
+  box-shadow:inset 0 2px 5px rgba(20,25,40,.12);
+}
+.sw i{
+  position:absolute; left:5px; right:5px; bottom:5px; height:calc(50% - 5px);
+  border-radius:8px; background:var(--card); border:2px solid var(--off-edge);
+  box-shadow:0 2px 4px rgba(20,25,40,.25);
+  transition:bottom .12s, background .12s;
+}
+.sw i::after{ content:""; position:absolute; left:22%; right:22%; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:var(--off-edge); }
+.sw[aria-checked="true"]{ border-color:var(--on-edge); }
+.sw[aria-checked="true"] i{ bottom:calc(50%); background:var(--on); border-color:var(--on-edge); }
+.sw[aria-checked="true"] i::after{ background:var(--on-edge); }
+.sw:disabled{ cursor:default; }
 .lamp.diff{ outline:3px dashed var(--bad); outline-offset:4px; }
 .sum{ text-align:center; font:600 1.15rem var(--mono); min-height:1.6em; margin:14px 0 0; }
 .nosum .sum{ visibility:hidden; }
@@ -162,7 +178,7 @@ button.lamp:disabled{ cursor:default; }
 #ans:disabled{ opacity:.7; }
 .shake{ animation:shake .35s; }
 @keyframes shake{ 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
-@media (prefers-reduced-motion:reduce){ .shake{ animation:none; } .bar > i, .lamp, .chev{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ .shake{ animation:none; } .bar > i, .lamp, .chev, .sw i{ transition:none; } }
 
 .actions{ display:flex; justify-content:center; margin-top:14px; }
 .primary{
@@ -345,7 +361,8 @@ function byteMarkup(vals, interactive){
       var i = g*4+k, v = vals[i], p = PLACES[i];
       h += '<div class="cell"><span class="pv" aria-hidden="true">' + p + '</span>';
       if(interactive){
-        h += '<button type="button" class="lamp' + (v?' on':'') + '" data-i="' + i + '" aria-pressed="' + (v?'true':'false') + '" aria-label="Stelle mit Wert ' + p + '">' + v + '</button>';
+        h += '<div class="lamp static' + (v?' on':'') + '" data-i="' + i + '" aria-hidden="true">' + v + '</div>' +
+             '<button type="button" class="sw" role="switch" data-i="' + i + '" aria-checked="' + (v?'true':'false') + '" aria-label="Schalter für Wert ' + p + '"><i></i></button>';
       } else {
         h += '<div class="lamp static' + (v?' on':'') + '" aria-hidden="true">' + v + '</div>';
       }
@@ -443,17 +460,19 @@ function setLamp(i, v){
   firstAction();
   G.bits[i] = v ? 1 : 0;
   var b = stage.querySelector('.lamp[data-i="' + i + '"]');
-  if(b){ b.classList.toggle('on', !!v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.textContent = v ? '1' : '0'; }
+  if(b){ b.classList.toggle('on', !!v); b.textContent = v ? '1' : '0'; }
+  var w = stage.querySelector('.sw[data-i="' + i + '"]');
+  if(w){ w.setAttribute('aria-checked', v ? 'true' : 'false'); }
   updateSum();
 }
 function focusLamp(i){
-  var b = stage.querySelector('.lamp[data-i="' + i + '"]');
+  var b = stage.querySelector('.sw[data-i="' + i + '"]');
   if(b) b.focus();
 }
 function focusInput(){
   var a = $('#ans');
   if(a){ a.focus({preventScroll:true}); return; }
-  var l = stage.querySelector('.lamp[data-i]');
+  var l = stage.querySelector('.sw[data-i]');
   if(l) l.focus({preventScroll:true});
 }
 
@@ -474,7 +493,7 @@ function check(){
     inp.disabled = true;
   } else {
     given = bitsToNum(G.bits);
-    stage.querySelectorAll('.lamp').forEach(function(b){ b.disabled = true; });
+    stage.querySelectorAll('.sw').forEach(function(b){ b.disabled = true; });
   }
   ok = (given === t.n);
   G.answered = true;
@@ -581,7 +600,7 @@ function act(a){
 stage.addEventListener('click', function(e){
   var b = e.target.closest('[data-act]');
   if(b){ act(b.getAttribute('data-act')); return; }
-  var l = e.target.closest('.lamp[data-i]');
+  var l = e.target.closest('[data-i]');
   if(l && !l.disabled) setLamp(+l.getAttribute('data-i'), G.bits[+l.getAttribute('data-i')] ? 0 : 1);
 });
 stage.addEventListener('input', function(e){
@@ -593,7 +612,7 @@ stage.addEventListener('input', function(e){
 stage.addEventListener('keydown', function(e){
   var t = e.target;
   if(t.id==='ans' && e.key==='Enter'){ e.preventDefault(); check(); return; }
-  if(t.classList && t.classList.contains('lamp')){
+  if(t.classList && t.classList.contains('sw')){
     var i = +t.getAttribute('data-i');
     if(e.key==='Enter'){ e.preventDefault(); if(G.answered) next(); else check(); }
     else if(e.key==='ArrowRight' || e.key==='ArrowDown'){ e.preventDefault(); focusLamp(Math.min(7,i+1)); }
