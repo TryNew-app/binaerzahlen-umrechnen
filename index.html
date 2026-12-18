@@ -305,6 +305,24 @@ function calcStr(n){ // ab der höchsten 1, Nullen stehen mit drin: 8 + 0 + 2 + 
 function sameTask(a,b){ return !!a && !!b && a.type===b.type && a.n===b.n; }
 function emptyBits(){ return [0,0,0,0,0,0,0,0]; }
 
+/* ---------- Note (Übungsmodus): Prozentzahl, hochgerechnet auf 24 Punkte ---------- */
+// [ab Punkten (von 24), Note]
+var NOTEN = [
+  [24,'sehr gut (+)'],[23,'sehr gut'],[21,'sehr gut (–)'],
+  [20,'gut (+)'],[19,'gut'],[18,'gut (–)'],
+  [16,'befriedigend (+)'],[15,'befriedigend'],[14,'befriedigend (–)'],
+  [13,'ausreichend (+)'],[11,'ausreichend'],[10,'ausreichend (–)'],
+  [8,'mangelhaft (+)'],[7,'mangelhaft'],[5,'mangelhaft (–)'],
+  [0,'ungenügend']
+];
+function noteText(right, total){
+  if(!total) return '–';
+  for(var i=0;i<NOTEN.length;i++){
+    if(right*24 >= NOTEN[i][0]*total) return NOTEN[i][1];   // ganzzahlig gerechnet, keine Rundungsfehler
+  }
+  return NOTEN[NOTEN.length-1][1];
+}
+
 /* ---------- Aufgaben ---------- */
 function range(){
   if(S.mode==='level'){
@@ -431,7 +449,7 @@ function renderStage(){
 function renderStatus(){
   var h = '';
   if(S.mode==='ueben'){
-    h = '<span>Richtig: <b>' + G.right + '</b> von <b>' + G.total + '</b></span><span>Serie: <b>' + G.streak + '</b></span>';
+    h = '<span>Richtig: <b>' + G.right + '</b> von <b>' + G.total + '</b> &nbsp;·&nbsp; Note: <b>' + noteText(G.right, G.total) + '</b></span><span>Serie: <b>' + G.streak + '</b></span>';
   } else if(S.mode==='zeit'){
     var secs = Math.ceil(G.timeLeft/1000);
     var pct = G.phase==='idle' ? 100 : Math.max(0, G.timeLeft/(ZEIT_SEC*1000)*100);
