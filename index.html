@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Binärzahlen umrechnen – Übung</title>
+<style>
+:root{
+  --bg:#f5f2ea;
+  --card:#ffffff;
+  --ink:#1d2330;
+  --muted:#667085;
+  --line:#e3ded2;
+  --accent:#3a47c9;
+  --accent-ink:#ffffff;
+  --accent-soft:#e8eafc;
+  --good:#17804f;
+  --good-soft:#e2f5ea;
+  --bad:#c23b2a;
+  --bad-soft:#fdeae6;
+  --off:#eceef3;
+  --off-edge:#d3d7e0;
+  --on:#ffd44d;
+  --on-edge:#e0a800;
+  --on-glow:rgba(255,212,77,.35);
+  --on-ink:#3b2a00;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(20,25,40,.06), 0 4px 14px rgba(20,25,40,.06);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14161c; --card:#1d212b; --ink:#eef0f5; --muted:#9aa3b5; --line:#2e3441;
+    --accent:#8b95ff; --accent-ink:#10131f; --accent-soft:#262b4a;
+    --good:#4cd08c; --good-soft:#173826; --bad:#ff8a78; --bad-soft:#402019;
+    --off:#272c38; --off-edge:#3a4152;
+    --on-glow:rgba(255,212,77,.28);
+    --shadow:none;
+  }
+}
+
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  line-height:1.4;
+  min-height:100vh;
+}
+.app{
+  max-width:1100px;
+  margin:0 auto;
+  padding:16px 16px calc(40px + env(safe-area-inset-bottom));
+}
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  border:1px solid var(--line);
+  margin-bottom:14px;
+}
+button{
+  font:inherit;
+  color:inherit;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+button:focus-visible, input:focus-visible, summary:focus-visible, label:focus-within{
+  outline:3px solid var(--accent);
+  outline-offset:2px;
+}
+[hidden]{ display:none !important; }
+
+header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+h1{ margin:0; font-size:1.45rem; letter-spacing:-.01em; }
+h1 span{ color:var(--accent); }
+
+/* Einstellungen */
+details.settings{ padding:0; }
+details.settings summary{
+  list-style:none; cursor:pointer; padding:14px 16px;
+  display:flex; justify-content:space-between; align-items:center; gap:10px;
+  font-weight:600; min-height:52px;
+}
+details.settings summary::-webkit-details-marker{ display:none; }
+details.settings summary .title{ display:inline-flex; align-items:center; gap:8px; white-space:nowrap; flex:none; }
+.chev{ width:26px; height:26px; flex:none; border-radius:50%; background:var(--line);
+  display:inline-flex; align-items:center; justify-content:center; transition:transform .2s; }
+.chev svg{ width:14px; height:14px; }
+details.settings[open] .chev{ transform:rotate(180deg); }
+details.settings summary .setsum{ font-weight:400; font-size:.85rem; color:var(--muted); text-align:right; }
+details.settings[open] summary{ border-bottom:1px solid var(--line); }
+.settings-body{ padding:6px 16px 16px; }
+@media (min-width:860px){
+  .settings-body{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
+  .settings-body .full{ grid-column:1 / -1; }
+}
+fieldset{ border:0; padding:0; margin:12px 0 0; min-width:0; }
+fieldset:disabled{ opacity:.45; }
+legend{ font-size:.8rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; padding:0; margin-bottom:6px; }
+.seg{ display:flex; flex-wrap:wrap; gap:6px; }
+.seg label{ position:relative; }
+.seg input{ position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer; margin:0; }
+fieldset:disabled .seg input{ cursor:default; }
+.seg span{
+  display:block; padding:10px 14px; min-height:44px;
+  border:2px solid var(--line); border-radius:999px; font-size:.95rem; background:var(--card);
+}
+.seg input:checked + span{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700; }
+.hint{ margin:8px 0 0; font-size:.88rem; color:var(--muted); min-height:2.8em; }
+
+/* Statuszeile */
+.status{ padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; justify-content:space-between; min-height:56px; }
+.status b{ font-variant-numeric:tabular-nums; }
+.status .grow{ flex:1 1 220px; }
+.bar{ height:10px; border-radius:99px; background:var(--line); overflow:hidden; }
+.bar > i{ display:block; height:100%; width:100%; background:var(--accent); border-radius:99px; transition:width .25s linear; }
+.bar.low > i{ background:var(--bad); }
+.pips{ display:inline-flex; gap:6px; vertical-align:middle; margin-left:6px; }
+.pips i{ width:16px; height:16px; border-radius:50%; border:2px solid var(--accent); display:block; }
+.pips i.f{ background:var(--accent); }
+
+/* Aufgabe */
+.stage{ padding:18px 14px 14px; }
+.q{ margin:0 0 4px; text-align:center; font-size:1.1rem; font-weight:600; }
+.bigdec{ text-align:center; font:800 clamp(2.4rem,9vw,4rem) var(--mono); letter-spacing:.02em; margin:4px 0; }
+
+.byte{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px 26px; margin:12px auto; }
+.nib{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; flex:1 1 250px; max-width:400px; }
+.cell{ display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+.pv{ font:600 clamp(.9rem,2.6vw,1.1rem) var(--mono); color:var(--muted); min-height:1.4em; }
+.nopv .pv{ visibility:hidden; }
+.lamp{
+  width:100%; max-width:88px; aspect-ratio:1; padding:0;
+  border-radius:50%;
+  border:3px solid var(--off-edge);
+  background:var(--off);
+  color:var(--muted);
+  font:800 clamp(1.3rem,4.5vw,2rem) var(--mono);
+  display:flex; align-items:center; justify-content:center;
+  user-select:none; -webkit-user-select:none;
+  transition:background .12s, box-shadow .12s;
+}
+.lamp.on{ background:var(--on); border-color:var(--on-edge); color:var(--on-ink); box-shadow:0 0 0 5px var(--on-glow); }
+button.lamp:disabled{ cursor:default; }
+.lamp.diff{ outline:3px dashed var(--bad); outline-offset:4px; }
+.sum{ text-align:center; font:600 1.15rem var(--mono); min-height:1.6em; margin:14px 0 0; }
+.nosum .sum{ visibility:hidden; }
+
+.ansrow{ display:flex; justify-content:center; align-items:center; gap:12px; margin:10px 0 0; flex-wrap:wrap; }
+.ansrow label{ font-weight:600; }
+#ans{
+  width:150px; height:58px;
+  font:700 1.7rem var(--mono); text-align:center;
+  border:2px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink);
+}
+#ans:focus{ border-color:var(--accent); outline:none; }
+#ans:disabled{ opacity:.7; }
+.shake{ animation:shake .35s; }
+@keyframes shake{ 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+@media (prefers-reduced-motion:reduce){ .shake{ animation:none; } .bar > i, .lamp, .chev{ transition:none; } }
+
+.actions{ display:flex; justify-content:center; margin-top:14px; }
+.primary{
+  min-width:220px; min-height:56px; padding:0 28px;
+  border:0; border-radius:14px; background:var(--accent); color:var(--accent-ink);
+  font-size:1.2rem; font-weight:700;
+}
+.primary:active{ transform:translateY(1px); }
+.secondary{
+  min-height:48px; border:2px solid var(--line); background:var(--card);
+  border-radius:14px; padding:0 20px; font-weight:600;
+}
+
+.fbwrap{ margin-top:14px; min-height:88px; }
+.feedback{ border-radius:12px; padding:12px 16px; display:flex; flex-direction:column; gap:2px; }
+.feedback strong{ font-size:1.2rem; }
+.feedback .sub{ color:var(--ink); font-size:1rem; }
+.feedback .sub code{ font-family:var(--mono); font-weight:700; }
+.feedback.ok{ background:var(--good-soft); color:var(--good); }
+.feedback.bad{ background:var(--bad-soft); color:var(--bad); }
+.feedback.mini{ min-height:0; padding:8px 16px; }
+.feedback.warn{ background:var(--accent-soft); color:var(--accent); }
+
+/* Zwischen- und Endbildschirme */
+.center{ text-align:center; padding:12px 6px; }
+.center h2{ margin:4px 0; font-size:1.6rem; }
+.center .big{ font:800 3rem var(--mono); color:var(--accent); margin:4px 0; }
+.center p{ margin:6px 0; }
+.muted{ color:var(--muted); }
+.mistakes{ text-align:left; margin:14px auto 0; padding:0; list-style:none; display:grid; gap:6px; max-width:520px; }
+.mistakes li{ background:var(--bad-soft); border-radius:10px; padding:8px 12px; font-family:var(--mono); font-size:1rem; }
+.center h3{ margin:18px 0 0; font-size:1rem; }
+.center .actions{ margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1>Binärzahlen <span>umrechnen</span></h1>
+  </header>
+
+  <details class="card settings" id="settings" open>
+    <summary>
+      <span class="title">
+        <span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></span>
+        Einstellungen
+      </span>
+      <span class="setsum" id="setsum"></span>
+    </summary>
+    <div class="settings-body">
+      <fieldset>
+        <legend>Modus</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="ueben" checked><span>Üben</span></label>
+          <label><input type="radio" name="mode" value="zeit"><span>Zeitrunde</span></label>
+          <label><input type="radio" name="mode" value="level"><span>Level</span></label>
+        </div>
+        <p class="hint" id="modehint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Aufgabenart</legend>
+        <div class="seg">
+          <label><input type="radio" name="dir" value="beide" checked><span>Beide Richtungen</span></label>
+          <label><input type="radio" name="dir" value="bin2dez"><span>Binär → Dezimal</span></label>
+          <label><input type="radio" name="dir" value="dez2bin"><span>Dezimal → Binär</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="rangeset">
+        <legend>Zahlenbereich</legend>
+        <div class="seg">
+          <label><input type="radio" name="max" value="15"><span>bis 15</span></label>
+          <label><input type="radio" name="max" value="31"><span>bis 31</span></label>
+          <label><input type="radio" name="max" value="63"><span>bis 63</span></label>
+          <label><input type="radio" name="max" value="127"><span>bis 127</span></label>
+          <label><input type="radio" name="max" value="255" checked><span>bis 255</span></label>
+        </div>
+        <p class="hint" id="rangehint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Hilfen</legend>
+        <div class="seg">
+          <label><input type="checkbox" id="optPlaces" checked><span>Stellenwerte anzeigen</span></label>
+          <label><input type="checkbox" id="optSum" checked><span>Zwischensumme anzeigen</span></label>
+        </div>
+      </fieldset>
+    </div>
+  </details>
+
+  <section class="card status" id="status" aria-label="Spielstand"></section>
+  <main class="card stage" id="stage"></main>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var $ = function(s){ return document.querySelector(s); };
+var PLACES = [128,64,32,16,8,4,2,1];
+var LEVELS = [15,31,63,127,255];
+var LEVEL_NEED = 5;
+var ZEIT_SEC = 60;
+var POOL_CHANCE = 0.4;
+
+var S = { mode:'ueben', dir:'beide', max:255 };
+var bestMap = {};            // Bestwerte nur im Arbeitsspeicher
+var G = null;                // Zustand der laufenden Runde
+var timerId = null;
+var viaKey = false;          // wurde zuletzt per Tastatur bedient?
+
+var app = $('#app'), stage = $('#stage'), statusEl = $('#status'), settings = $('#settings');
+
+/* ---------- Hilfsfunktionen ---------- */
+function rand(n){ return Math.floor(Math.random()*n); }
+function toBits(n){ var s = n.toString(2); while(s.length<8) s='0'+s; return s; }
+function bitsToNum(b){ var v=0; for(var i=0;i<8;i++){ if(b[i]) v+=PLACES[i]; } return v; }
+function calcStr(n){ var p=[]; for(var i=0;i<8;i++){ if(n & PLACES[i]) p.push(PLACES[i]); } return p.join(' + '); }
+function sameTask(a,b){ return !!a && !!b && a.type===b.type && a.n===b.n; }
+function emptyBits(){ return [0,0,0,0,0,0,0,0]; }
+
+/* ---------- Aufgaben ---------- */
+function range(){
+  if(S.mode==='level'){
+    var hi = LEVELS[G.level];
+    var lo = G.level===0 ? 1 : Math.floor(LEVELS[G.level-1]/2)+1;
+    return {lo:lo, hi:hi};
+  }
+  return {lo:1, hi:S.max};
+}
+function dirType(){
+  if(S.dir==='bin2dez') return 'b2d';
+  if(S.dir==='dez2bin') return 'd2b';
+  return Math.random()<0.5 ? 'b2d' : 'd2b';
+}
+function pickTask(){
+  var t = null, i;
+  if(G.pool.length && Math.random()<POOL_CHANCE){
+    var c = G.pool.filter(function(p){ return !sameTask(p, G.last); });
+    if(c.length){ var p = c[rand(c.length)]; t = {type:p.type, n:p.n, pool:true}; }
+  }
+  if(!t){
+    var r = range();
+    for(i=0;i<30;i++){
+      t = {type:dirType(), n:r.lo + rand(r.hi-r.lo+1), pool:false};
+      if(!sameTask(t, G.last)) break;
+    }
+  }
+  return t;
+}
+
+/* ---------- Spielzustand ---------- */
+function newGame(){
+  stopTimer();
+  G = { right:0, total:0, streak:0, level:0, prog:0, pool:[], last:null, task:null,
+        answered:false, phase:(S.mode==='zeit' ? 'idle' : 'play'),
+        timeEnd:0, timeLeft:ZEIT_SEC*1000, wrongs:[], used:false, levelPending:false,
+        bits:emptyBits(), carry:'', fb:'', newBest:false };
+  if(G.phase==='play') G.task = pickTask();
+  renderAll();
+}
+function firstAction(){
+  if(!G.used){ G.used = true; settings.open = false; }
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+
+/* ---------- Rendern ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function byteMarkup(vals, interactive){
+  var h = '<div class="byte" role="group" aria-label="' + (interactive ? 'Acht Schalter' : 'Binärzahl ' + vals.join(' ')) + '">';
+  for(var g=0; g<2; g++){
+    h += '<div class="nib">';
+    for(var k=0; k<4; k++){
+      var i = g*4+k, v = vals[i], p = PLACES[i];
+      h += '<div class="cell"><span class="pv" aria-hidden="true">' + p + '</span>';
+      if(interactive){
+        h += '<button type="button" class="lamp' + (v?' on':'') + '" data-i="' + i + '" aria-pressed="' + (v?'true':'false') + '" aria-label="Stelle mit Wert ' + p + '">' + v + '</button>';
+      } else {
+        h += '<div class="lamp static' + (v?' on':'') + '" aria-hidden="true">' + v + '</div>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+function fbArea(inner){ return '<div class="fbwrap" id="fb" aria-live="polite">' + inner + '</div>'; }
+
+function renderTask(){
+  var t = G.task, h = '';
+  if(t.type==='b2d'){
+    h += '<p class="q">Wandle die Binärzahl in eine Dezimalzahl um.</p>';
+    h += byteMarkup(toBits(t.n).split('').map(Number), false);
+    h += '<div class="ansrow"><label for="ans">Dezimalzahl:</label>' +
+         '<input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="3"></div>';
+  } else {
+    h += '<p class="q">Stelle die Dezimalzahl mit den Schaltern als Binärzahl ein.</p>';
+    h += '<div class="bigdec" aria-label="Dezimalzahl ' + t.n + '">' + t.n + '</div>';
+    h += byteMarkup(G.bits, true);
+    h += '<p class="sum" id="sum"></p>';
+  }
+  h += '<div class="actions"><button type="button" class="primary" id="mainBtn" data-act="check">Prüfen</button></div>';
+  h += fbArea(G.carry);
+  stage.innerHTML = h;
+  G.carry = '';
+  if(t.type==='d2b') updateSum();
+}
+
+function renderStage(){
+  var h;
+  if(G.phase==='idle'){
+    var key = bestKey(), b = bestMap[key];
+    h = '<div class="center"><h2>Zeitrunde</h2>' +
+        '<p>Du hast ' + ZEIT_SEC + ' Sekunden. Löse so viele Aufgaben richtig wie möglich.</p>' +
+        '<p class="muted">' + (b!==undefined ? 'Bestwert in dieser Sitzung: <b>' + b + '</b>' : 'Noch kein Bestwert in dieser Sitzung.') + '</p>' +
+        '<div class="actions"><button type="button" class="primary" data-act="start">Start</button></div></div>';
+    stage.innerHTML = h;
+  } else if(G.phase==='play'){
+    renderTask();
+  } else if(G.phase==='levelup'){
+    var last = G.level >= LEVELS.length-1;
+    h = '<div class="center"><div class="big" aria-hidden="true">★</div>' +
+        '<h2>' + (last ? 'Alle ' + LEVELS.length + ' Level geschafft!' : 'Level ' + (G.level+1) + ' geschafft!') + '</h2>' +
+        '<p class="muted">' + (last ? 'Du kannst Binärzahlen bis 255 sicher umrechnen.' : 'Im nächsten Level werden die Zahlen größer (bis ' + LEVELS[G.level+1] + ').') + '</p>' +
+        '<div class="actions"><button type="button" class="primary" data-act="lvl">' + (last ? 'Noch einmal von vorn' : 'Weiter zu Level ' + (G.level+2)) + '</button></div></div>';
+    stage.innerHTML = h;
+  } else if(G.phase==='over'){
+    var best = bestMap[bestKey()], wrong = G.total - G.right;
+    h = '<div class="center"><h2>Zeit abgelaufen!</h2>' +
+        '<div class="big">' + G.right + '</div><p>richtig gelöst' + (wrong ? ', ' + wrong + ' falsch' : '') + '</p>' +
+        '<p class="muted">' + (G.newBest ? '<b>Neuer Bestwert</b> in dieser Sitzung!' : 'Bestwert in dieser Sitzung: <b>' + best + '</b>') + '</p>';
+    if(G.wrongs.length){
+      h += '<h3>Das solltest du noch üben:</h3><ul class="mistakes">';
+      G.wrongs.forEach(function(w){ h += '<li>' + toBits(w.n) + ' = ' + w.n + '</li>'; });
+      h += '</ul>';
+    }
+    h += '<div class="actions"><button type="button" class="primary" data-act="again">Nochmal spielen</button></div></div>';
+    stage.innerHTML = h;
+  }
+}
+
+function renderStatus(){
+  var h = '';
+  if(S.mode==='ueben'){
+    h = '<span>Richtig: <b>' + G.right + '</b> von <b>' + G.total + '</b></span><span>Serie: <b>' + G.streak + '</b></span>';
+  } else if(S.mode==='zeit'){
+    var secs = Math.ceil(G.timeLeft/1000);
+    var pct = G.phase==='idle' ? 100 : Math.max(0, G.timeLeft/(ZEIT_SEC*1000)*100);
+    h = '<span>Zeit: <b id="tnum">' + secs + '</b> s</span>' +
+        '<div class="grow"><div class="bar' + (secs<=10 && G.phase==='play' ? ' low' : '') + '" id="tbar"><i id="tfill" style="width:' + pct + '%"></i></div></div>' +
+        '<span>Richtig: <b>' + G.right + '</b></span>';
+  } else {
+    var pips = '';
+    for(var i=0;i<LEVEL_NEED;i++) pips += '<i class="' + (i<G.prog ? 'f' : '') + '"></i>';
+    h = '<span>Level <b>' + (G.level+1) + '</b> von ' + LEVELS.length + ' (Zahlen bis ' + LEVELS[G.level] + ')</span>' +
+        '<span>Fortschritt:<span class="pips" aria-label="' + G.prog + ' von ' + LEVEL_NEED + ' Punkten">' + pips + '</span></span>';
+  }
+  statusEl.innerHTML = h;
+}
+function renderAll(){ renderStatus(); renderStage(); }
+
+/* ---------- Eingaben ---------- */
+function updateSum(){
+  var el = $('#sum'); if(!el) return;
+  var parts = [];
+  for(var i=0;i<8;i++){ if(G.bits[i]) parts.push(PLACES[i]); }
+  el.textContent = 'Summe: ' + (parts.length ? parts.join(' + ') + ' = ' + bitsToNum(G.bits) : '0');
+}
+function setLamp(i, v){
+  if(G.answered) return;
+  firstAction();
+  G.bits[i] = v ? 1 : 0;
+  var b = stage.querySelector('.lamp[data-i="' + i + '"]');
+  if(b){ b.classList.toggle('on', !!v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.textContent = v ? '1' : '0'; }
+  updateSum();
+}
+function focusLamp(i){
+  var b = stage.querySelector('.lamp[data-i="' + i + '"]');
+  if(b) b.focus();
+}
+function focusInput(){
+  var a = $('#ans');
+  if(a){ a.focus({preventScroll:true}); return; }
+  var l = stage.querySelector('.lamp[data-i]');
+  if(l) l.focus({preventScroll:true});
+}
+
+function bestKey(){ return S.dir + '|' + S.max; }
+
+function check(){
+  if(G.phase!=='play' || G.answered) return;
+  var t = G.task, given, ok;
+  firstAction();
+  if(t.type==='b2d'){
+    var inp = $('#ans'), v = inp.value.trim();
+    if(v===''){
+      $('#fb').innerHTML = '<div class="feedback warn"><strong>Bitte zuerst eine Zahl eingeben.</strong></div>';
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+      return;
+    }
+    given = parseInt(v,10);
+    inp.disabled = true;
+  } else {
+    given = bitsToNum(G.bits);
+    stage.querySelectorAll('.lamp').forEach(function(b){ b.disabled = true; });
+  }
+  ok = (given === t.n);
+  G.answered = true;
+  G.total++;
+  var solBits = toBits(t.n);
+
+  if(ok){
+    G.right++; G.streak++;
+    G.pool = G.pool.filter(function(p){ return !sameTask(p,t); });
+    if(S.mode==='level'){ G.prog++; if(G.prog>=LEVEL_NEED) G.levelPending = true; }
+  } else {
+    G.streak = 0;
+    if(!G.pool.some(function(p){ return sameTask(p,t); })) G.pool.push({type:t.type, n:t.n});
+    if(S.mode==='level'){ G.prog = Math.max(0, G.prog-1); }
+    if(S.mode==='zeit' && !G.wrongs.some(function(p){ return p.n===t.n; })) G.wrongs.push({type:t.type, n:t.n});
+  }
+
+  // Rückmeldung
+  var rechnung = '<code>' + solBits + '</code> → ' + calcStr(t.n) + ' = ' + t.n;
+  var html;
+  if(ok){
+    html = '<div class="feedback ok"><strong>✓ Richtig!</strong><span class="sub">' + rechnung + '</span></div>';
+  } else if(t.type==='b2d'){
+    html = '<div class="feedback bad"><strong>✗ Nicht ganz.</strong><span class="sub">Deine Antwort: ' + given + '. Richtig ist: ' + rechnung + '</span></div>';
+  } else {
+    html = '<div class="feedback bad"><strong>✗ Nicht ganz.</strong><span class="sub">Eingestellt war <code>' + toBits(given) + '</code> (= ' + given + '). Richtig ist: ' +
+           t.n + ' = ' + calcStr(t.n) + ' → <code>' + solBits + '</code></span></div>';
+    for(var i=0;i<8;i++){
+      if(G.bits[i] !== ((t.n & PLACES[i]) ? 1 : 0)){
+        var lb = stage.querySelector('.lamp[data-i="' + i + '"]'); if(lb) lb.classList.add('diff');
+      }
+    }
+  }
+
+  // Zeitrunde: richtige Antworten gehen sofort weiter
+  if(S.mode==='zeit' && ok){
+    G.last = t; G.task = pickTask(); G.answered = false; G.bits = emptyBits();
+    G.carry = '<div class="feedback ok mini"><strong>✓ Richtig!</strong></div>';
+    renderStatus(); renderStage();
+    if(viaKey) focusInput();
+    return;
+  }
+
+  $('#fb').innerHTML = html;
+  var btn = $('#mainBtn'); btn.textContent = 'Weiter'; btn.setAttribute('data-act','next');
+  renderStatus();
+  if(viaKey) btn.focus({preventScroll:true});
+}
+
+function next(){
+  if(G.phase!=='play' || !G.answered) return;
+  if(S.mode==='level' && G.levelPending){
+    G.levelPending = false; G.phase = 'levelup';
+    renderStatus(); renderStage(); return;
+  }
+  G.last = G.task; G.task = pickTask(); G.answered = false; G.bits = emptyBits();
+  renderStatus(); renderStage();
+  if(viaKey) focusInput();
+}
+
+function startZeit(){
+  firstAction();
+  G.phase = 'play';
+  G.task = pickTask();
+  G.timeEnd = Date.now() + ZEIT_SEC*1000;
+  G.timeLeft = ZEIT_SEC*1000;
+  stopTimer();
+  timerId = setInterval(tick, 200);
+  renderAll();
+}
+function tick(){
+  G.timeLeft = Math.max(0, G.timeEnd - Date.now());
+  var n = $('#tnum'), f = $('#tfill'), bar = $('#tbar');
+  var secs = Math.ceil(G.timeLeft/1000);
+  if(n) n.textContent = secs;
+  if(f) f.style.width = (G.timeLeft/(ZEIT_SEC*1000)*100) + '%';
+  if(bar) bar.classList.toggle('low', secs<=10);
+  if(G.timeLeft<=0) endZeit();
+}
+function endZeit(){
+  stopTimer();
+  var key = bestKey(), prev = bestMap[key];
+  G.newBest = (prev !== undefined && G.right > prev);
+  if(prev===undefined || G.right > prev) bestMap[key] = G.right;
+  G.phase = 'over';
+  renderAll();
+}
+
+function nextLevel(){
+  if(G.level >= LEVELS.length-1){ newGame(); return; }
+  G.level++; G.prog = 0; G.phase = 'play'; G.last = null; G.task = pickTask();
+  G.answered = false; G.bits = emptyBits();
+  renderAll();
+}
+
+function act(a){
+  if(a==='check') check();
+  else if(a==='next') next();
+  else if(a==='start') startZeit();
+  else if(a==='again') newGame();
+  else if(a==='lvl') nextLevel();
+}
+
+stage.addEventListener('click', function(e){
+  var b = e.target.closest('[data-act]');
+  if(b){ act(b.getAttribute('data-act')); return; }
+  var l = e.target.closest('.lamp[data-i]');
+  if(l && !l.disabled) setLamp(+l.getAttribute('data-i'), G.bits[+l.getAttribute('data-i')] ? 0 : 1);
+});
+stage.addEventListener('input', function(e){
+  if(e.target.id==='ans'){
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,3);
+    firstAction();
+  }
+});
+stage.addEventListener('keydown', function(e){
+  var t = e.target;
+  if(t.id==='ans' && e.key==='Enter'){ e.preventDefault(); check(); return; }
+  if(t.classList && t.classList.contains('lamp')){
+    var i = +t.getAttribute('data-i');
+    if(e.key==='Enter'){ e.preventDefault(); if(G.answered) next(); else check(); }
+    else if(e.key==='ArrowRight' || e.key==='ArrowDown'){ e.preventDefault(); focusLamp(Math.min(7,i+1)); }
+    else if(e.key==='ArrowLeft' || e.key==='ArrowUp'){ e.preventDefault(); focusLamp(Math.max(0,i-1)); }
+    else if(e.key==='0' || e.key==='1'){ e.preventDefault(); setLamp(i, +e.key); focusLamp(Math.min(7,i+1)); }
+  }
+});
+document.addEventListener('keydown', function(){ viaKey = true; }, true);
+document.addEventListener('pointerdown', function(){ viaKey = false; }, true);
+
+/* ---------- Einstellungen ---------- */
+var MODE_HINTS = {
+  ueben:'Ohne Zeitdruck. Falsch gelöste Aufgaben kommen später wieder.',
+  zeit:'60 Sekunden: Wie viele Aufgaben schaffst du richtig?',
+  level:'5 Punkte pro Level. Ein Fehler kostet einen Punkt. Die Zahlen werden von Level zu Level größer.'
+};
+var DIR_NAMES = {beide:'beide Richtungen', bin2dez:'Binär → Dezimal', dez2bin:'Dezimal → Binär'};
+var MODE_NAMES = {ueben:'Üben', zeit:'Zeitrunde', level:'Level'};
+
+function syncSettingsUI(){
+  document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value===S.mode); });
+  document.querySelectorAll('input[name="dir"]').forEach(function(r){ r.checked = (r.value===S.dir); });
+  document.querySelectorAll('input[name="max"]').forEach(function(r){ r.checked = (+r.value===S.max); });
+  $('#rangeset').disabled = (S.mode==='level');
+  $('#rangehint').textContent = S.mode==='level' ? 'Im Level-Modus bestimmt das Level den Zahlenbereich.' : '';
+  $('#modehint').textContent = MODE_HINTS[S.mode];
+  $('#setsum').textContent = MODE_NAMES[S.mode] + ' · ' + DIR_NAMES[S.dir] + (S.mode==='level' ? '' : ' · bis ' + S.max);
+}
+settings.addEventListener('change', function(e){
+  var t = e.target;
+  if(t.name==='mode'){ S.mode = t.value; syncSettingsUI(); newGame(); }
+  else if(t.name==='dir'){ S.dir = t.value; syncSettingsUI(); newGame(); }
+  else if(t.name==='max'){ S.max = +t.value; syncSettingsUI(); newGame(); }
+  else if(t.id==='optPlaces'){ app.classList.toggle('nopv', !t.checked); }
+  else if(t.id==='optSum'){ app.classList.toggle('nosum', !t.checked); }
+});
+
+/* URL-Hash nur lesen, z. B. #mode=zeit&dir=bin2dez&max=63&stellen=0&summe=0 */
+function readHash(){
+  var h = location.hash.replace(/^#/, '');
+  if(!h) return;
+  h.split('&').forEach(function(pair){
+    var kv = pair.split('='), k = kv[0], v = decodeURIComponent(kv[1]||'');
+    if(k==='mode' && MODE_NAMES[v]) S.mode = v;
+    else if(k==='dir' && DIR_NAMES[v]) S.dir = v;
+    else if(k==='max' && LEVELS.indexOf(+v)>=0) S.max = +v;
+    else if(k==='stellen'){ $('#optPlaces').checked = (v!=='0'); app.classList.toggle('nopv', v==='0'); }
+    else if(k==='summe'){ $('#optSum').checked = (v!=='0'); app.classList.toggle('nosum', v==='0'); }
+  });
+}
+window.addEventListener('hashchange', function(){ readHash(); syncSettingsUI(); newGame(); });
+
+readHash();
+syncSettingsUI();
+newGame();
+})();
+</script>
+</body>
+</html>
